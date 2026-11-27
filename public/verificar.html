@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verificar certificado · EventCert</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main class="narrow">
+    <!-- Paso 5: Verificación pública -->
+    <div class="card">
+      <div class="card-title"><span class="step-num">5</span><h2>Verificación pública</h2><span class="tag">Cualquier persona</span></div>
+      <p class="muted">Escanea el QR del certificado con la cámara de tu celular, o escribe el código que aparece debajo del QR.</p>
+      <form id="form" class="row" novalidate>
+        <input id="code" type="text" placeholder="EC-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" style="flex:1;min-width:200px" class="code">
+        <button class="btn" type="submit">Verificar</button>
+      </form>
+    </div>
+
+    <div id="resultado" class="card verify-result hidden" aria-live="polite"></div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    renderTopbar();
+    const out = document.getElementById('resultado');
+
+    async function verify(code) {
+      out.classList.remove('hidden');
+      out.innerHTML = '<p class="muted">Verificando…</p>';
+      try {
+        const c = await api(`/api/public/verify/${encodeURIComponent(code)}`);
+        out.innerHTML = `
+          <div class="badge-big ok"><span class="icon">✓</span>Certificado auténtico</div>
+          <dl>
+            <dt>Titular</dt><dd>${escapeHtml(c.holder)}</dd>
+            <dt>DNI</dt><dd class="code">${escapeHtml(c.dni)}</dd>
+            <dt>Evento</dt><dd>${escapeHtml(c.event)}</dd>
+            <dt>Fecha</dt><dd>${escapeHtml(c.date)}</dd>
+            <dt>Lugar</dt><dd>${escapeHtml(c.place)}</dd>
+            <dt>Emitido por</dt><dd>${escapeHtml(c.organizer)}</dd>
+            <dt>Código</dt><dd class="code">${escapeHtml(c.code)}</dd>
+          </dl>
+          <p class="small muted" style="margin:16px 0 0">Compara estos datos con el certificado que te presentaron.
+            <a href="/certificados/${encodeURIComponent(c.code)}.pdf?origen=panel" target="_blank" rel="noopener">Ver el PDF original ↗</a></p>`;
+      } catch (err) {
+        out.innerHTML = err.status === 404
+          ? `<div class="badge-big err"><span class="icon">✗</span>Certificado no válido</div>
+             <p style="margin:14px 0 0">El código <span class="code">${escapeHtml(code)}</span> no corresponde a ningún certificado emitido por EventCert. Puede ser falso o estar mal escrito.</p>`
+          : `<div class="alert err">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    document.getElementById('form').addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const code = document.getElementById('code').value.trim();
+      if (!code) return;
+      history.replaceState(null, '', `/verificar/${encodeURIComponent(code.toUpperCase())}`);
+      verify(code);
+    });
+
+    const initial = location.pathname.startsWith('/verificar/') ? pathParam() : '';
+    if (initial) {
+      document.getElementById('code').value = initial;
+      verify(initial);
+    }
+  </script>
+</body>
+</html>

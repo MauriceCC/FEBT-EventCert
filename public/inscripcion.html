@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inscripción · EventCert</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main class="narrow">
+    <div id="no-encontrado" class="card center hidden">
+      <h1>Evento no encontrado</h1>
+      <p class="muted">Revisa el enlace que te compartieron.</p>
+    </div>
+
+    <div id="contenido" class="hidden">
+      <div class="card">
+        <span class="tag soft" id="ev-org"></span>
+        <h1 id="ev-name" style="margin-top:10px"></h1>
+        <p><b>📅 <span id="ev-date"></span></b><br><span>📍 <span id="ev-place"></span></span></p>
+        <p id="ev-desc" class="muted" style="white-space:pre-line"></p>
+        <p class="small"><span id="ev-spots" class="tag"></span></p>
+      </div>
+
+      <!-- Paso 2: Inscribirse -->
+      <div class="card" id="card-form">
+        <div class="card-title"><span class="step-num">2</span><h2>Inscripción</h2><span class="tag">Participante</span></div>
+        <form id="form" novalidate>
+          <div class="field"><label for="full_name">Nombres y apellidos</label><input id="full_name" name="full_name" type="text" autocomplete="name" required maxlength="120"><div class="hint">Así aparecerá en tu certificado.</div></div>
+          <div class="field"><label for="dni">DNI</label><input id="dni" name="dni" type="text" inputmode="numeric" required maxlength="12" placeholder="8 dígitos"></div>
+          <div class="field"><label for="email">Correo</label><input id="email" name="email" type="email" autocomplete="email" required><div class="hint">Te enviaremos tu QR de ingreso y luego tu certificado.</div></div>
+          <label class="check"><input type="checkbox" name="consent" id="consent" required>
+            <span>Autorizo el tratamiento de mis datos personales (nombres, DNI y correo) para gestionar mi inscripción, asistencia y certificado, conforme a la Ley N.º 29733 de Protección de Datos Personales.</span></label>
+          <div id="msg" class="alert hidden" style="margin-top:14px"></div>
+          <button class="btn block" type="submit" style="margin-top:16px">Inscribirme</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    renderTopbar();
+    const slug = pathParam();
+
+    (async () => {
+      let event;
+      try {
+        event = await api(`/api/public/events/${encodeURIComponent(slug)}`);
+      } catch {
+        document.getElementById('no-encontrado').classList.remove('hidden');
+        return;
+      }
+      document.title = `${event.name} · Inscripción`;
+      document.getElementById('ev-org').textContent = event.organizer;
+      document.getElementById('ev-name').textContent = event.name;
+      document.getElementById('ev-date').textContent = formatEventDate(event.starts_at);
+      document.getElementById('ev-place').textContent = event.place;
+      document.getElementById('ev-desc').textContent = event.description;
+      const spots = document.getElementById('ev-spots');
+      spots.textContent = event.spots_left ? `${event.spots_left} cupos disponibles` : 'Cupos agotados';
+      if (!event.spots_left) {
+        spots.className = 'tag warn';
+        document.getElementById('card-form').classList.add('hidden');
+      }
+      document.getElementById('contenido').classList.remove('hidden');
+    })();
+
+    const form = document.getElementById('form');
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const btn = form.querySelector('button[type=submit]');
+      btn.disabled = true;
+      const body = Object.fromEntries(new FormData(form));
+      body.consent = form.consent.checked;
+      try {
+        const r = await api(`/api/public/events/${encodeURIComponent(slug)}/register`, { method: 'POST', body });
+        location.href = `/ticket/${r.ticket_code}?nuevo=1`;
+      } catch (err) {
+        showAlert(document.getElementById('msg'), 'err', err.message);
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

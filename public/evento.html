@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evento · EventCert</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main>
+    <a href="/panel" class="small">← Mis eventos</a>
+    <h1 id="ev-name" style="margin-top:8px">Cargando…</h1>
+    <p class="muted" id="ev-meta"></p>
+
+    <div id="nuevo-msg" class="alert ok hidden" style="margin-bottom:16px">
+      <strong>¡Evento publicado!</strong> Comparte el enlace de inscripción en tus redes y grupos de WhatsApp.
+    </div>
+
+    <div class="card">
+      <label for="public-url">Enlace público de inscripción</label>
+      <div class="row">
+        <input id="public-url" type="text" readonly style="flex:1;min-width:220px">
+        <button class="btn secondary small" id="btn-copiar">Copiar</button>
+        <a class="btn secondary small" id="btn-abrir" target="_blank" rel="noopener">Abrir</a>
+        <a class="btn small" id="btn-wsp" target="_blank" rel="noopener">Compartir por WhatsApp</a>
+      </div>
+    </div>
+
+    <div class="stats" style="margin-top:16px">
+      <div class="stat"><div class="value" id="st-reg">–</div><div class="label">Inscritos</div></div>
+      <div class="stat"><div class="value" id="st-att">–</div><div class="label">Asistentes</div></div>
+      <div class="stat"><div class="value" id="st-cert">–</div><div class="label">Certificados emitidos</div></div>
+      <div class="stat"><div class="value" id="st-down">–</div><div class="label">Descargaron su certificado</div></div>
+      <div class="stat"><div class="value" id="st-ver">–</div><div class="label">Verificaciones con QR</div></div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="asistencia" aria-selected="true">Asistencia</button>
+      <button role="tab" data-tab="inscritos" aria-selected="false">Inscritos</button>
+      <button role="tab" data-tab="certificados" aria-selected="false">Certificados</button>
+    </div>
+
+    <!-- Paso 3: Registrar asistencia -->
+    <section id="tab-asistencia">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-title"><span class="step-num">3</span><h2>Control de ingreso</h2><span class="tag">Organizador</span></div>
+          <div class="scanner-box">
+            <div id="reader"><span class="small">La cámara está apagada</span></div>
+            <div class="row" style="justify-content:center;margin-top:12px">
+              <button class="btn" id="btn-cam">Escanear con la cámara</button>
+              <button class="btn secondary hidden" id="btn-cam-stop">Detener</button>
+            </div>
+          </div>
+          <div id="scan-result" class="alert hidden scan-result"></div>
+          <div class="counter" id="counter">Asistentes: – de –</div>
+        </div>
+        <div class="card">
+          <h3>¿Sin cámara o QR dañado?</h3>
+          <p class="muted small">Escribe el código que aparece debajo del QR del participante, o márcalo en la pestaña <b>Inscritos</b>.</p>
+          <form id="form-manual" class="row" novalidate>
+            <input id="manual-code" type="text" placeholder="Ej.: TABCD2345EFG" autocomplete="off" autocapitalize="characters" style="flex:1;min-width:180px">
+            <button class="btn secondary" type="submit">Registrar</button>
+          </form>
+          <p class="small muted" style="margin-top:16px">Solo se registra una vez a cada inscrito. Los certificados se emiten únicamente a quienes tienen asistencia confirmada.</p>
+          <p class="small muted" id="cam-hint">Para usar la cámara desde el celular, la página debe abrirse con <b>https</b> (o en <span class="code">localhost</span>).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Inscritos -->
+    <section id="tab-inscritos" class="hidden">
+      <div class="card">
+        <div class="row" style="margin-bottom:12px">
+          <input id="buscar" type="search" placeholder="Buscar por nombre o DNI" style="flex:1;min-width:200px">
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nombre</th><th>DNI</th><th class="hide-sm">Correo</th><th>Asistencia</th><th>Certificado</th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <p id="sin-inscritos" class="muted center hidden" style="margin:16px 0 0">Todavía no hay inscritos. Comparte el enlace del evento.</p>
+      </div>
+    </section>
+
+    <!-- Paso 4: Emitir certificados -->
+    <section id="tab-certificados" class="hidden">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-title"><span class="step-num">4</span><h2>Emitir certificados</h2><span class="tag">Sistema</span></div>
+          <p id="pendientes-txt"></p>
+          <button class="btn block" id="btn-emitir">Emitir certificados</button>
+          <div id="emitir-msg" class="alert hidden" style="margin-top:12px"></div>
+          <p class="small muted" style="margin-top:12px">Cada asistente recibe por correo el enlace a su PDF. El certificado lleva un QR único que lleva a la página de verificación.</p>
+        </div>
+        <div class="card">
+          <h3>Plantilla del certificado</h3>
+          <p id="plantilla-estado" class="muted"></p>
+          <form id="form-plantilla" novalidate>
+            <input id="plantilla" name="template" type="file" accept="image/png,image/jpeg,application/pdf">
+            <div class="hint small muted" style="margin:6px 0 12px">PNG, JPG o PDF horizontal (A4), máx. 5 MB. Deja libre la franja central y la esquina inferior derecha.</div>
+            <div class="row">
+              <button class="btn secondary small" type="submit">Subir plantilla</button>
+              <button class="btn danger small hidden" type="button" id="btn-quitar">Quitar plantilla</button>
+              <a class="btn ghost small" id="btn-preview" target="_blank" rel="noopener">Vista previa ↗</a>
+            </div>
+          </form>
+          <div id="plantilla-msg" class="alert hidden" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/vendor/html5-qrcode.min.js"></script>
+  <script>
+    const eventId = pathParam();
+    let event;
+
+    // ------------------------------------------------------------ pestañas
+    document.querySelectorAll('.tabs button').forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', b === btn));
+        for (const id of ['asistencia', 'inscritos', 'certificados']) {
+          document.getElementById(`tab-${id}`).classList.toggle('hidden', id !== btn.dataset.tab);
+        }
+      };
+    });
+
+    // ------------------------------------------------------------ carga y render
+    async function load() {
+      event = await api(`/api/events/${eventId}`);
+      document.title = `${event.name} · EventCert`;
+      document.getElementById('ev-name').textContent = event.name;
+      document.getElementById('ev-meta').textContent = `${formatEventDate(event.starts_at)} · ${event.place}`;
+
+      document.getElementById('public-url').value = event.public_url;
+      document.getElementById('btn-abrir').href = event.public_url;
+      const msg = `Inscríbete en "${event.name}" (${formatEventDate(event.starts_at, false)}): ${event.public_url}`;
+      document.getElementById('btn-wsp').href = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+
+      document.getElementById('st-reg').textContent = `${event.registered}/${event.capacity}`;
+      document.getElementById('st-att').textContent = event.attended;
+      document.getElementById('st-cert').textContent = event.certificates;
+      document.getElementById('st-down').textContent = event.certificates
+        ? `${Math.round((event.downloaded / event.certificates) * 100)}%` : '–';
+      document.getElementById('st-ver').textContent = event.verifications;
+      document.getElementById('counter').textContent = `Asistentes: ${event.attended} de ${event.registered}`;
+
+      renderTable();
+      renderCertificates();
+    }
+
+    function renderTable() {
+      const q = document.getElementById('buscar').value.trim().toLowerCase();
+      const rows = event.registrations.filter((r) => !q || r.full_name.toLowerCase().includes(q) || r.dni.toLowerCase().includes(q));
+      document.getElementById('sin-inscritos').classList.toggle('hidden', event.registrations.length > 0);
+      document.getElementById('tbody').innerHTML = rows.map((r) => `
+        <tr>
+          <td>${escapeHtml(r.full_name)}</td>
+          <td class="code">${escapeHtml(r.dni)}</td>
+          <td class="hide-sm">${escapeHtml(r.email)}</td>
+          <td>${r.attended_at
+            ? `<span class="tag ok">✓ ${formatTime(r.attended_at)}</span>`
+            : `<button class="btn ghost small" data-checkin="${r.id}">Marcar asistencia</button>`}</td>
+          <td>${r.certificate_code
+            ? `<a href="/certificados/${r.certificate_code}.pdf?origen=panel" target="_blank" rel="noopener" class="code small">${r.certificate_code}</a>
+               ${r.downloads ? '<span class="tag soft">descargado</span>' : ''}`
+            : '<span class="muted small">—</span>'}</td>
+        </tr>`).join('');
+    }
+    document.getElementById('buscar').addEventListener('input', renderTable);
+    document.getElementById('tbody').addEventListener('click', async (ev) => {
+      const id = ev.target.dataset?.checkin;
+      if (!id) return;
+      ev.target.disabled = true;
+      try {
+        const r = await api(`/api/events/${eventId}/registrations/${id}/checkin`, { method: 'POST' });
+        toast(r.message);
+      } catch (err) { toast(err.message); }
+      await load();
+    });
+
+    function renderCertificates() {
+      const pending = event.registrations.filter((r) => r.attended_at && !r.certificate_code).length;
+      const btn = document.getElementById('btn-emitir');
+      btn.textContent = pending ? `Emitir certificados (${pending})` : 'No hay certificados pendientes';
+      btn.disabled = pending === 0;
+      document.getElementById('pendientes-txt').innerHTML = event.attended === 0
+        ? 'Aún no hay asistentes confirmados. Registra la asistencia con el QR para poder certificar.'
+        : `<b>${event.attended}</b> asistentes confirmados · <b>${event.certificates}</b> certificados emitidos · <b>${pending}</b> pendientes.`;
+
+      document.getElementById('plantilla-estado').textContent = event.has_template
+        ? 'Usando tu plantilla propia.'
+        : 'Usando el diseño por defecto de EventCert.';
+      document.getElementById('btn-quitar').classList.toggle('hidden', !event.has_template);
+      document.getElementById('btn-preview').href = `/api/events/${eventId}/certificate-preview?t=${Date.now()}`;
+    }
+
+    // ------------------------------------------------------------ asistencia
+    const resultEl = document.getElementById('scan-result');
+    async function submitCode(code) {
+      let data;
+      try {
+        data = await api(`/api/events/${eventId}/checkin`, { method: 'POST', body: { code } });
+      } catch (err) {
+        data = err.data?.status ? err.data : { status: 'error', message: err.message };
+      }
+      const type = data.status === 'ok' ? 'ok' : data.status === 'duplicado' ? 'warn' : 'err';
+      const icon = type === 'ok' ? '✓ ' : type === 'warn' ? '⚠ ' : '✗ ';
+      showAlert(resultEl, type, icon + data.message);
+      navigator.vibrate?.(type === 'ok' ? 120 : [80, 60, 80]);
+      if (data.status === 'ok') await load();
+    }
+
+    document.getElementById('form-manual').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const input = document.getElementById('manual-code');
+      if (!input.value.trim()) return;
+      await submitCode(input.value);
+      input.value = '';
+      input.focus();
+    });
+
+    let scanner = null;
+    let busy = false;
+    let last = { code: '', at: 0 };
+    const btnCam = document.getElementById('btn-cam');
+    const btnStop = document.getElementById('btn-cam-stop');
+
+    async function onScan(text) {
+      const now = Date.now();
+      // Evita registrar el mismo QR varias veces mientras sigue frente a la cámara.
+      if (busy || (text === last.code && now - last.at < 4000)) return;
+      busy = true;
+      last = { code: text, at: now };
+      await submitCode(text);
+      setTimeout(() => { busy = false; }, 1200);
+    }
+
+    btnCam.onclick = async () => {
+      if (!window.isSecureContext) {
+        showAlert(resultEl, 'warn', 'La cámara solo funciona en https o localhost. Usa el registro manual o abre el panel con https.');
+        return;
+      }
+      btnCam.disabled = true;
+      try {
+        scanner = new Html5Qrcode('reader');
+        await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 230, height: 230 } }, onScan);
+        btnCam.classList.add('hidden');
+        btnStop.classList.remove('hidden');
+      } catch (err) {
+        showAlert(resultEl, 'err', `No se pudo abrir la cámara: ${err?.message || err}`);
+        scanner = null;
+      } finally {
+        btnCam.disabled = false;
+      }
+    };
+    btnStop.onclick = async () => {
+      await scanner?.stop().catch(() => {});
+      scanner = null;
+      document.getElementById('reader').innerHTML = '<span class="small">La cámara está apagada</span>';
+      btnStop.classList.add('hidden');
+      btnCam.classList.remove('hidden');
+    };
+
+    // ------------------------------------------------------------ certificados
+    document.getElementById('btn-emitir').onclick = async (ev) => {
+      ev.target.disabled = true;
+      const msg = document.getElementById('emitir-msg');
+      try {
+        const r = await api(`/api/events/${eventId}/certificates`, { method: 'POST' });
+        showAlert(msg, 'ok', `Se emitieron ${r.issued} certificados en ${(r.elapsed_ms / 1000).toFixed(1)} s. Total del evento: ${r.total}.`);
+      } catch (err) { showAlert(msg, 'err', err.message); }
+      await load();
+    };
+
+    document.getElementById('form-plantilla').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const msg = document.getElementById('plantilla-msg');
+      const input = document.getElementById('plantilla');
+      if (!input.files.length) return showAlert(msg, 'warn', 'Selecciona un archivo primero.');
+      try {
+        await api(`/api/events/${eventId}/template`, { method: 'PUT', form: new FormData(ev.target) });
+        input.value = '';
+        showAlert(msg, 'ok', 'Plantilla actualizada. Revisa la vista previa.');
+      } catch (err) { showAlert(msg, 'err', err.message); }
+      await load();
+    });
+    document.getElementById('btn-quitar').onclick = async () => {
+      await api(`/api/events/${eventId}/template`, { method: 'DELETE' });
+      showAlert(document.getElementById('plantilla-msg'), 'info', 'Se usará el diseño por defecto de EventCert.');
+      await load();
+    };
+
+    document.getElementById('btn-copiar').onclick = async () => {
+      const input = document.getElementById('public-url');
+      try { await navigator.clipboard.writeText(input.value); } catch { input.select(); document.execCommand('copy'); }
+      toast('Enlace copiado');
+    };
+
+    (async () => {
+      const organizer = await requireOrganizer();
+      renderTopbar({ organizer });
+      if (new URLSearchParams(location.search).get('nuevo')) {
+        document.getElementById('nuevo-msg').classList.remove('hidden');
+      }
+      try {
+        await load();
+      } catch (err) {
+        document.getElementById('ev-name').textContent = 'Evento no encontrado';
+        document.getElementById('ev-meta').textContent = err.message;
+      }
+    })();
+  </script>
+</body>
+</html>

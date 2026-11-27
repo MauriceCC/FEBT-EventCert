@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EventCert · Eventos y certificados verificables con QR</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <section class="hero">
+    <div class="hero-inner">
+      <span class="tag soft">Para academias y organizadores de Arequipa</span>
+      <h1 style="margin-top:14px">Publica tu evento, registra la asistencia con QR y entrega certificados verificables en minutos.</h1>
+      <p>Sin formularios sueltos, listas en papel ni certificados hechos uno por uno en Canva.</p>
+      <div class="row" style="margin-top:24px">
+        <a class="btn" href="/ingresar?modo=registro">Crear cuenta gratis</a>
+        <a class="btn secondary" href="/verificar">Verificar un certificado</a>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <section>
+      <h2>Cómo funciona</h2>
+      <div class="flow">
+        <div class="card"><div class="row"><span class="step-num">1</span><b>Crea el evento</b></div><p>Fecha, lugar, cupos y tu plantilla de certificado. Obtienes un enlace para difundir.</p></div>
+        <div class="card"><div class="row"><span class="step-num">2</span><b>Inscripción</b></div><p>Los participantes se inscriben con nombres, DNI y correo, y reciben su QR personal.</p></div>
+        <div class="card"><div class="row"><span class="step-num">3</span><b>Asistencia</b></div><p>Escaneas el QR desde tu celular en el ingreso. No se registra dos veces.</p></div>
+        <div class="card"><div class="row"><span class="step-num">4</span><b>Certificados</b></div><p>Con un clic se genera un PDF para cada asistente confirmado.</p></div>
+        <div class="card"><div class="row"><span class="step-num">5</span><b>Verificación</b></div><p>Cada certificado lleva un QR único: cualquiera comprueba que es auténtico.</p></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>Planes</h2>
+      <div class="plans">
+        <div class="card">
+          <h3>Gratuito</h3>
+          <div class="price">S/ 0</div>
+          <ul>
+            <li>Publicación del evento e inscripción</li>
+            <li>QR de asistencia y certificados con QR</li>
+            <li>Certificados con la marca EventCert</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Premium <span class="tag warn">Próximamente</span></h3>
+          <div class="price">S/ 49 <span class="small muted">/ mes</span></div>
+          <ul>
+            <li>Eventos ilimitados</li>
+            <li>Plantillas propias sin marca de agua</li>
+            <li>Reportes por evento</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    api('/api/me').then((organizer) => renderTopbar({ organizer })).catch(() => renderTopbar());
+  </script>
+</body>
+</html>

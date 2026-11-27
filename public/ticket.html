@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Mi entrada · EventCert</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main class="narrow">
+    <div id="no-encontrado" class="card center hidden">
+      <h1>Entrada no encontrada</h1>
+      <p class="muted">Revisa el enlace que recibiste por correo.</p>
+    </div>
+
+    <div id="nuevo-msg" class="alert ok hidden" style="margin-bottom:16px">
+      <strong>¡Inscripción confirmada!</strong> También te enviamos este QR a tu correo. Guarda una captura por si acaso.
+    </div>
+
+    <div id="contenido" class="card center hidden">
+      <p class="muted small" style="margin:0" id="t-org"></p>
+      <h1 id="t-event" style="font-size:1.4rem;margin-top:4px"></h1>
+      <p class="muted small" id="t-date"></p>
+
+      <div id="bloque-qr">
+        <img id="t-qr" class="ticket-qr" alt="QR de ingreso">
+        <div class="code" id="t-code"></div>
+        <p style="margin-top:12px"><b id="t-name"></b><br><span class="muted small">Tu QR de ingreso · muéstralo en la entrada</span></p>
+      </div>
+      <div id="t-asistio" class="alert ok hidden"></div>
+
+      <div id="t-cert" class="hidden" style="margin-top:16px">
+        <div class="card-title" style="justify-content:center"><span class="step-num">4</span><h2>Tu certificado está listo</h2></div>
+        <div class="row" style="justify-content:center">
+          <a class="btn" id="t-cert-pdf" target="_blank" rel="noopener">Descargar certificado (PDF)</a>
+          <a class="btn secondary" id="t-cert-ver">Ver verificación</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    renderTopbar();
+    (async () => {
+      let t;
+      try {
+        t = await api(`/api/public/tickets/${encodeURIComponent(pathParam())}`);
+      } catch {
+        document.getElementById('no-encontrado').classList.remove('hidden');
+        return;
+      }
+      if (new URLSearchParams(location.search).get('nuevo')) document.getElementById('nuevo-msg').classList.remove('hidden');
+      document.getElementById('t-org').textContent = t.organizer;
+      document.getElementById('t-event').textContent = t.event_name;
+      document.getElementById('t-date').textContent = `${formatEventDate(t.starts_at)} · ${t.place}`;
+      document.getElementById('t-qr').src = t.qr;
+      document.getElementById('t-code').textContent = t.ticket_code;
+      document.getElementById('t-name').textContent = t.full_name;
+      if (t.attended_at) {
+        const el = document.getElementById('t-asistio');
+        el.textContent = `✓ Asistencia registrada a las ${formatTime(t.attended_at)}`;
+        el.classList.remove('hidden');
+      }
+      if (t.certificate_code) {
+        document.getElementById('bloque-qr').classList.add('hidden');
+        document.getElementById('t-cert').classList.remove('hidden');
+        document.getElementById('t-cert-pdf').href = `/certificados/${t.certificate_code}.pdf`;
+        document.getElementById('t-cert-ver').href = `/verificar/${t.certificate_code}`;
+      }
+      document.getElementById('contenido').classList.remove('hidden');
+    })();
+  </script>
+</body>
+</html>

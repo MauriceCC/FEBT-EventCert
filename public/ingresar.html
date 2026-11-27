@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ingresar · EventCert</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main class="narrow">
+    <div class="card">
+      <div class="tabs" role="tablist" style="margin-top:0">
+        <button role="tab" id="tab-login" aria-selected="true">Iniciar sesión</button>
+        <button role="tab" id="tab-registro" aria-selected="false">Crear cuenta</button>
+      </div>
+
+      <form id="form-login" novalidate>
+        <div class="field"><label for="l-email">Correo</label><input id="l-email" name="email" type="email" autocomplete="email" required></div>
+        <div class="field"><label for="l-pass">Contraseña</label><input id="l-pass" name="password" type="password" autocomplete="current-password" required></div>
+        <div id="login-msg" class="alert hidden"></div>
+        <button class="btn block" type="submit" style="margin-top:12px">Ingresar</button>
+        <p class="small muted center" style="margin-top:14px">Demo: <span class="code">demo@eventcert.pe</span> / <span class="code">demo1234</span> (tras ejecutar <span class="code">npm run seed</span>)</p>
+      </form>
+
+      <form id="form-registro" class="hidden" novalidate>
+        <div class="field"><label for="r-name">Nombre de la academia u organizador</label><input id="r-name" name="name" type="text" autocomplete="organization" required></div>
+        <div class="field"><label for="r-email">Correo</label><input id="r-email" name="email" type="email" autocomplete="email" required></div>
+        <div class="field"><label for="r-pass">Contraseña</label><input id="r-pass" name="password" type="password" autocomplete="new-password" minlength="8" required><div class="hint">Mínimo 8 caracteres.</div></div>
+        <div id="registro-msg" class="alert hidden"></div>
+        <button class="btn block" type="submit" style="margin-top:12px">Crear cuenta gratis</button>
+      </form>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    renderTopbar();
+    const params = new URLSearchParams(location.search);
+    const next = params.get('volver')?.startsWith('/') ? params.get('volver') : '/panel';
+
+    function select(mode) {
+      const login = mode === 'login';
+      document.getElementById('tab-login').setAttribute('aria-selected', login);
+      document.getElementById('tab-registro').setAttribute('aria-selected', !login);
+      document.getElementById('form-login').classList.toggle('hidden', !login);
+      document.getElementById('form-registro').classList.toggle('hidden', login);
+    }
+    document.getElementById('tab-login').onclick = () => select('login');
+    document.getElementById('tab-registro').onclick = () => select('registro');
+    if (params.get('modo') === 'registro') select('registro');
+
+    function bind(formId, endpoint, msgId) {
+      const form = document.getElementById(formId);
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const btn = form.querySelector('button[type=submit]');
+        btn.disabled = true;
+        try {
+          await api(endpoint, { method: 'POST', body: Object.fromEntries(new FormData(form)) });
+          location.href = next;
+        } catch (err) {
+          showAlert(document.getElementById(msgId), 'err', err.message);
+          btn.disabled = false;
+        }
+      });
+    }
+    bind('form-login', '/api/auth/login', 'login-msg');
+    bind('form-registro', '/api/auth/register', 'registro-msg');
+  </script>
+</body>
+</html>

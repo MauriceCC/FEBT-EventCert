@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mis eventos · EventCert</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main>
+    <div class="row" style="margin-bottom:16px">
+      <div>
+        <h1 style="margin:0">Mis eventos</h1>
+        <div class="muted" id="org-name"></div>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn" id="btn-nuevo">+ Nuevo evento</button>
+    </div>
+
+    <!-- Paso 1: Crear evento -->
+    <div class="card hidden" id="nuevo">
+      <div class="card-title"><span class="step-num">1</span><h2>Nuevo evento</h2><span class="tag">Organizador</span></div>
+      <form id="form-evento" novalidate>
+        <div class="field"><label for="name">Nombre del evento</label><input id="name" name="name" type="text" maxlength="120" required placeholder="Ej.: Taller de Excel para docentes"></div>
+        <div class="grid grid-2">
+          <div class="field"><label for="starts_at">Fecha y hora</label><input id="starts_at" name="starts_at" type="datetime-local" required></div>
+          <div class="field"><label for="capacity">Cupos</label><input id="capacity" name="capacity" type="number" min="1" max="5000" required value="40"></div>
+        </div>
+        <div class="field"><label for="place">Lugar o enlace</label><input id="place" name="place" type="text" maxlength="160" required placeholder="Dirección o enlace de Zoom / Meet"></div>
+        <div class="field"><label for="description">Descripción <span class="muted small">(opcional)</span></label><textarea id="description" name="description" maxlength="1500" placeholder="¿De qué trata? ¿A quién está dirigido?"></textarea></div>
+        <div class="field">
+          <label for="template">Plantilla de certificado <span class="muted small">(opcional)</span></label>
+          <input id="template" name="template" type="file" accept="image/png,image/jpeg,application/pdf">
+          <div class="hint">PNG, JPG o PDF horizontal (A4), máx. 5 MB. Deja libre la franja central (nombre y evento) y la esquina inferior derecha (QR). Si no subes una, usamos el diseño de EventCert.</div>
+        </div>
+        <div id="evento-msg" class="alert hidden"></div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" type="submit">Publicar evento</button>
+          <button class="btn secondary" type="button" id="btn-cancelar">Cancelar</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="lista" class="grid grid-2" style="margin-top:16px"></div>
+    <div id="vacio" class="card center hidden">
+      <h2>Aún no tienes eventos</h2>
+      <p class="muted">Crea tu primer evento: en menos de 5 minutos tendrás la página de inscripción lista para compartir.</p>
+      <button class="btn" onclick="document.getElementById('btn-nuevo').click()">Crear mi primer evento</button>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      const organizer = await requireOrganizer();
+      renderTopbar({ organizer });
+      document.getElementById('org-name').textContent = `${organizer.name} · plan ${organizer.plan}`;
+
+      const nuevo = document.getElementById('nuevo');
+      document.getElementById('btn-nuevo').onclick = () => {
+        nuevo.classList.remove('hidden');
+        document.getElementById('name').focus();
+      };
+      document.getElementById('btn-cancelar').onclick = () => nuevo.classList.add('hidden');
+
+      const form = document.getElementById('form-evento');
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const btn = form.querySelector('button[type=submit]');
+        btn.disabled = true;
+        const data = new FormData(form);
+        if (!form.template.files.length) data.delete('template');
+        try {
+          const event = await api('/api/events', { method: 'POST', form: data });
+          location.href = `/panel/eventos/${event.id}?nuevo=1`;
+        } catch (err) {
+          showAlert(document.getElementById('evento-msg'), 'err', err.message);
+          btn.disabled = false;
+        }
+      });
+
+      const events = await api('/api/events');
+      if (!events.length) {
+        document.getElementById('vacio').classList.remove('hidden');
+        return;
+      }
+      document.getElementById('lista').innerHTML = events.map((e) => `
+        <a class="card event-card" href="/panel/eventos/${e.id}">
+          <div class="row">
+            <h3 style="margin:0">${escapeHtml(e.name)}</h3>
+            <span class="spacer"></span>
+            ${e.certificates ? '<span class="tag ok">Certificado</span>' : e.attended ? '<span class="tag warn">Por certificar</span>' : '<span class="tag soft">Inscripciones</span>'}
+          </div>
+          <div class="meta">${escapeHtml(formatEventDate(e.starts_at))}<br>${escapeHtml(e.place)}</div>
+          <div class="mini-stats">
+            <span><b>${e.registered}</b>/${e.capacity} inscritos</span>
+            <span><b>${e.attended}</b> asistentes</span>
+            <span><b>${e.certificates}</b> certificados</span>
+          </div>
+        </a>`).join('');
+    })();
+  </script>
+</body>
+</html>
