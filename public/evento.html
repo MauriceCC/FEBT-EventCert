@@ -49,6 +49,7 @@
             <div id="reader"><span class="small">La cámara está apagada</span></div>
             <div class="row" style="justify-content:center;margin-top:12px">
               <button class="btn" id="btn-cam">Escanear con la cámara</button>
+              <input type="file" id="qr-photo" accept="image/*" capture="environment" hidden>
               <button class="btn secondary hidden" id="btn-cam-stop">Detener</button>
             </div>
           </div>
@@ -63,7 +64,6 @@
             <button class="btn secondary" type="submit">Registrar</button>
           </form>
           <p class="small muted" style="margin-top:16px">Solo se registra una vez a cada inscrito. Los certificados se emiten únicamente a quienes tienen asistencia confirmada.</p>
-          <p class="small muted" id="cam-hint">Para usar la cámara desde el celular, la página debe abrirse con <b>https</b> (o en <span class="code">localhost</span>).</p>
         </div>
       </div>
     </section>
@@ -239,9 +239,29 @@
       setTimeout(() => { busy = false; }, 1200);
     }
 
+    const photoInput = document.getElementById('qr-photo');
+    const liveCamera = window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
+    if (!liveCamera) btnCam.textContent = 'Tomar foto del QR';
+
+    photoInput.onchange = async () => {
+      const file = photoInput.files[0];
+      if (!file) return;
+      photoInput.value = '';
+      btnCam.disabled = true;
+      try {
+        scanner ??= new Html5Qrcode('reader');
+        const code = await scanner.scanFile(file, false);
+        await submitCode(code);
+      } catch {
+        showAlert(resultEl, 'warn', 'No se pudo leer el QR. Toma otra foto con el código completo y bien enfocado.');
+      } finally {
+        btnCam.disabled = false;
+      }
+    };
+
     btnCam.onclick = async () => {
-      if (!window.isSecureContext) {
-        showAlert(resultEl, 'warn', 'La cámara solo funciona en https o localhost. Usa el registro manual o abre el panel con https.');
+      if (!liveCamera) {
+        photoInput.click();
         return;
       }
       btnCam.disabled = true;
